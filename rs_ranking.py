@@ -2,7 +2,14 @@
 # rs_ranking.py — Updated version
 # New columns in rs_stocks.csv:
 #   Price, MarketCap, Float, ShortFloatPct, 52WkHigh, 52WkLow, PctFrom52WkHigh,
-#   AvgVol10, AvgVol30, AvgVol50, RevenueGrowth
+#   AvgVol10, AvgVol30, AvgVol50, RevenueGrowth, Perf1M, Perf3M, Perf6M
+#
+# Changelog (senaste forst):
+#   2026-12-18 (MBH/Claude): tre nya kolumner SIST i rs_stocks.csv (och _1/_2):
+#     Perf1M, Perf3M, Perf6M = kursforandring i procent over 21 / 63 / 126 handelsdagar,
+#     senaste stangning mot stangningen N handelsdagar tidigare (closes[-1] / closes[-1-N] - 1).
+#     None om historiken ar for kort. OBS: 1M/3M/6M_RS_Percentile ar OFORANDRADE -- de ar
+#     RS-percentilen for 20/60/120 dagar sedan, inte avkastning. Befintliga kolumner flyttas inte.
 # Avg volumes calculated from candles (no extra API call).
 # Market data from ticker_info.json cache (populated by rs_data.py).
 
@@ -62,6 +69,10 @@ TITLE_AVGVOL10   = "AvgVol10"
 TITLE_AVGVOL30   = "AvgVol30"
 TITLE_AVGVOL50   = "AvgVol50"
 TITLE_REVGROWTH  = "RevenueGrowth"
+TITLE_PERF1M     = "Perf1M"
+TITLE_PERF3M     = "Perf3M"
+TITLE_PERF6M     = "Perf6M"
+PERF_DAYS        = (21, 63, 126)   # handelsdagar for 1M / 3M / 6M
 
 if not os.path.exists('output'):
     os.makedirs('output')
@@ -108,6 +119,18 @@ def safe_info(ticker, field):
     try:
         return TICKER_INFO_DICT[ticker]["info"].get(field)
     except (KeyError, TypeError):
+        return None
+
+def perf_pct(closes, n):
+    """% change from the close n trading days ago to the last close. None if too short."""
+    try:
+        if len(closes) < n + 1:
+            return None
+        old, last = closes[-1 - n], closes[-1]
+        if not old or old <= 0 or last is None:
+            return None
+        return round((last / old - 1) * 100, 2)
+    except Exception:
         return None
 
 def pct_from_52wk_high(price, high):
@@ -204,6 +227,7 @@ def rankings():
                     short  = safe_info(ticker, "shortPercentOfFloat")
                     wk52h  = safe_info(ticker, "fiftyTwoWeekHigh")  # kept for pct calc only
                     pct52h = pct_from_52wk_high(price, wk52h)
+                    p1m, p3m, p6m = (perf_pct(closes, n) for n in PERF_DAYS)
 
                     ranks.append(len(ranks) + 1)
                     rows.append((
@@ -214,7 +238,8 @@ def rankings():
                         rs1m, rs3m, rs6m,
                         price, mktcap, flt, short,
                         pct52h,
-                        av10, av30, av50, rev_growth
+                        av10, av30, av50, rev_growth,
+                        p1m, p3m, p6m
                     ))
                     stock_rs[ticker] = rs
 
@@ -243,7 +268,8 @@ def rankings():
         TITLE_RS, TITLE_PERCENTILE, TITLE_1M, TITLE_3M, TITLE_6M,
         TITLE_PRICE, TITLE_MKTCAP, TITLE_FLOAT, TITLE_SHORT,
         TITLE_PCT_52WH,
-        TITLE_AVGVOL10, TITLE_AVGVOL30, TITLE_AVGVOL50, TITLE_REVGROWTH
+        TITLE_AVGVOL10, TITLE_AVGVOL30, TITLE_AVGVOL50, TITLE_REVGROWTH,
+        TITLE_PERF1M, TITLE_PERF3M, TITLE_PERF6M
     ]
     df = pd.DataFrame(rows, columns=cols)
 
