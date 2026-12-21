@@ -3,11 +3,15 @@ name: Generate RS Ratings
 # MBH-kopia av Fred6725/relative-strength (Apache-2.0).
 # Skillnad mot originalet: CSV-filerna committas i DETTA repo (output/), ingen extra token,
 # ingen push till rs-log eller TradingView-seeds.
-# 22:15 UTC mandag-fredag = 17:15 New York vintertid (efter stangning), fore SectorFlow-natten (03:00 Stockholm).
+# 2026-12-22: GitHub startade 22:15-jobbet 3-18 timmar sent. Fyra starttider pa udda minuter; den forsta som blir av
+# gor jobbet, resten hoppar over (RS_SKIP_IF_DONE). Forsta 21:41 UTC = 16:41 New York vintertid, efter stangning.
 
 on:
   schedule:
-    - cron: '15 22 * * 1-5'
+    - cron: '41 21 * * 1-5'
+    - cron: '41 22 * * 1-5'
+    - cron: '11 0 * * 2-6'
+    - cron: '41 5 * * 2-6'
   workflow_dispatch:
 
 permissions:
@@ -38,6 +42,8 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run relative strength calculation
+        env:
+          RS_SKIP_IF_DONE: ${{ github.event_name == 'schedule' && '1' || '0' }}
         run: python relative-strength.py true
 
       - name: Check outputs exist

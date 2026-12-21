@@ -5,6 +5,8 @@
 #   AvgVol10, AvgVol30, AvgVol50, RevenueGrowth, Perf1M, Perf3M, Perf6M
 #
 # Changelog (senaste forst):
+#   2026-12-22 (MBH/Claude): ny kolumn SIST i rs_stocks.csv (och _1/_2): PriceDate = datum for den stangning
+#     som Price och RS bygger pa. SectorFlow-motorn kontrollerar den varje natt.
 #   2026-12-18 (MBH/Claude): tre nya kolumner SIST i rs_stocks.csv (och _1/_2):
 #     Perf1M, Perf3M, Perf6M = kursforandring i procent over 21 / 63 / 126 handelsdagar,
 #     senaste stangning mot stangningen N handelsdagar tidigare (closes[-1] / closes[-1-N] - 1).
@@ -72,6 +74,7 @@ TITLE_REVGROWTH  = "RevenueGrowth"
 TITLE_PERF1M     = "Perf1M"
 TITLE_PERF3M     = "Perf3M"
 TITLE_PERF6M     = "Perf6M"
+TITLE_PRICEDATE  = "PriceDate"
 PERF_DAYS        = (21, 63, 126)   # handelsdagar for 1M / 3M / 6M
 
 if not os.path.exists('output'):
@@ -239,7 +242,8 @@ def rankings():
                         price, mktcap, flt, short,
                         pct52h,
                         av10, av30, av50, rev_growth,
-                        p1m, p3m, p6m
+                        p1m, p3m, p6m,
+                        datetime.datetime.fromtimestamp(candles[-1]["datetime"], datetime.timezone.utc).strftime("%Y-%m-%d")
                     ))
                     stock_rs[ticker] = rs
 
@@ -269,7 +273,7 @@ def rankings():
         TITLE_PRICE, TITLE_MKTCAP, TITLE_FLOAT, TITLE_SHORT,
         TITLE_PCT_52WH,
         TITLE_AVGVOL10, TITLE_AVGVOL30, TITLE_AVGVOL50, TITLE_REVGROWTH,
-        TITLE_PERF1M, TITLE_PERF3M, TITLE_PERF6M
+        TITLE_PERF1M, TITLE_PERF3M, TITLE_PERF6M, TITLE_PRICEDATE
     ]
     df = pd.DataFrame(rows, columns=cols)
 

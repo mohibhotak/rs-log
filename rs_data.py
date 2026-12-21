@@ -6,6 +6,11 @@
 #   3. Batch yfinance downloads (100 tickers at a time) → ~25 min instead of hours
 #   4. Removed broken session/user-agent hack (curl_cffi handles this transparently)
 #   5. pandas 2.x compatible (MultiIndex column handling)
+#   2026-12-22 (MBH/Claude): senaste stangningen kom inte med. Tva orsaker, bada rattade:
+#     a) end_date = date.today() (UTC) och yfinance 'end' ar EXKLUSIVT -> nu dagen efter senaste avslutade
+#        New York-session (expected_session()). Pagaende handelsdag tas aldrig med.
+#     b) Yahoo lamnar ibland Close = NaN for senaste sessionen i timmar efter stangning och raden kastades
+#        -> fill_last_session() bygger dagsstapeln av timstaplar (ordinarie handel) for de tickers som saknar den.
 
 import requests
 import json
@@ -436,6 +441,74 @@ def needs_refresh(ticker, info_dict):
     except (KeyError, TypeError):
         return True
 
+# ── Senaste avslutade session (2026-12-22) ────────────────────────────────────
+
+def expected_session(now=None):
+    """Datum for senaste avslutade New York-session (vardag; helgdagar avslojas av att SPY saknar staplar)."""
+    from zoneinfo import ZoneInfo
+    ny = (now or datetime.now(dt.timezone.utc)).astimezone(ZoneInfo("America/New_York"))
+    d = ny.date()
+    if (ny.hour, ny.minute) < (16, 20):
+        d -= dt.timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= dt.timedelta(days=1)
+    return d
+
+def last_date(candles):
+    return datetime.fromtimestamp(candles[-1]["datetime"], dt.timezone.utc).date() if candles else None
+
+def day_bar_from_hours(df_t, session):
+    """En dagsstapel av timstaplar for 'session', eller None. Kraver staplar fram till sista handelstimmen."""
+    df_t = df_t.dropna(subset=["Close"])
+    if df_t.empty:
+        return None
+    idx = df_t.index
+    idx = idx.tz_localize("UTC") if idx.tz is None else idx
+    idx = idx.tz_convert("America/New_York")
+    df_t = df_t[[x.date() == session for x in idx]]
+    if df_t.empty:
+        return None
+    return {
+        "open": float(df_t["Open"].iloc[0]), "close": float(df_t["Close"].iloc[-1]),
+        "low": float(df_t["Low"].min()), "high": float(df_t["High"].max()),
+        "volume": float(df_t["Volume"].sum()),
+        "datetime": int(datetime(session.year, session.month, session.day, tzinfo=dt.timezone.utc).timestamp()),
+    }
+
+def fill_last_session(tickers_dict, session):
+    """Fyller 'session' for tickers dar dagsstapeln saknas. Gor inget om SPY saknar sessionen helt (helgdag)."""
+    missing = [t for t, v in tickers_dict.items() if v.get("candles") and last_date(v["candles"]) < session]
+    print(f"\nSession {session}: {len(tickers_dict) - len(missing)} tickers klara, {len(missing)} saknar dagsstapel")
+    if not missing:
+        return 0
+    def hours(ts):
+        return yf.download(tickers=[escape_ticker(t) for t in ts], period="5d", interval="1h", auto_adjust=True,
+                           prepost=False, progress=False, threads=True, ignore_tz=False, group_by="ticker")
+    def bar(df, t):
+        try:
+            d = df[escape_ticker(t)] if isinstance(df.columns, pd.MultiIndex) else df
+            return day_bar_from_hours(d, session)
+        except (KeyError, TypeError, ValueError):
+            return None
+    if last_date(tickers_dict[REFERENCE_TICKER]["candles"]) < session and bar(hours([REFERENCE_TICKER]), REFERENCE_TICKER) is None:
+        print("  SPY har inga staplar den dagen (helgdag) -- inget att fylla")
+        return 0
+    n = 0
+    for i in range(0, len(missing), BATCH_SIZE):
+        part = missing[i:i + BATCH_SIZE]
+        try:
+            df = hours(part)
+        except Exception as e:
+            print(f"  timstaplar misslyckades: {e}")
+            continue
+        for t in part:
+            b = bar(df, t)
+            if b:
+                tickers_dict[t]["candles"].append(b)
+                n += 1
+    print(f"  fyllde {n} av {len(missing)} ur timstaplar")
+    return n
+
 # ── Core: batch price download from Yahoo ─────────────────────────────────────
 
 def candles_from_df_row(row):
@@ -527,7 +600,9 @@ def load_prices_from_yahoo(securities, info={}):
     print("*** Loading Stocks from Yahoo Finance (batch mode) ***")
     today = date.today()
     start_date = today - dt.timedelta(days=1 * 365 + 183)  # 18 months of data
-    end_date = today
+    session = expected_session()
+    end_date = session + dt.timedelta(days=1)   # exklusivt slut
+    print(f"Senaste avslutade session: {session}")
 
     securities_list = list(securities)
     tickers_dict = {}
@@ -644,6 +719,8 @@ def load_prices_from_yahoo(securities, info={}):
             print(f"  → Saving intermediate results ({len(tickers_dict)} tickers so far)...")
             write_price_history_file(tickers_dict)
             write_ticker_info_file(TICKER_INFO_DICT)
+
+    fill_last_session(tickers_dict, session)
 
     # Final save
     write_price_history_file(tickers_dict)
