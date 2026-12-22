@@ -110,8 +110,25 @@ def main():
         w = [x for x in a.index if x >= "2026-11-20" or "2026-02-01" <= x <= "2026-02-14"]
         r = {"t": t, "ind": q.get("industry"), "sec": q.get("sector"), "n": len(a), "v": float(v.tail(30).mean())}
         r.update({x: a[x] for x in w}); X[t] = r
-    os.makedirs(os.path.join(DIR, "prov"), exist_ok=True)
-    pd.DataFrame(list(X.values())).to_csv(os.path.join(DIR, "prov", "nas.csv"), index=False)
+    CC, VV = {}, {}
+    for t, q in pdj.items():
+        if q.get("universe") == "NASDAQ":
+            k = [pd.Timestamp(c["datetime"], unit="s").strftime("%Y-%m-%d") for c in q["candles"]]
+            a = pd.Series([c["close"] for c in q["candles"]], index=k); v = pd.Series([c["volume"] for c in q["candles"]], index=k)
+            CC[t] = a[~a.index.duplicated(keep="last")]; VV[t] = v[~v.index.duplicated(keep="last")]
+    CC, VV = pd.DataFrame(CC).sort_index(), pd.DataFrame(VV).sort_index()
+    m = CC.rolling(5, min_periods=5).mean(); ok = CC.notna() & m.notna(); v30 = VV.rolling(30, min_periods=5).mean()
+    T = CC.columns; bas = pd.Series([not (len(t) == 5 and t[4] in "WRUPONMLZ") for t in T], index=T)
+    ind = pd.Series([str(pdj[t].get("industry")) for t in T], index=T); spac = ind.str.contains("Shell"); kand = ~ind.isin(["Unknown", "n/a", "None", "", "nan"])
+    M = {"alla": ok, "bas": ok & bas, "utanSPAC": ok & bas & ~spac, "kand": ok & bas & ~spac & kand}
+    b = M["kand"]
+    for x in (1, 2, 5, 10): M[f"pris{x}"] = b & (CC >= x)
+    for x in (10, 25, 50, 100, 200, 300, 500, 1000): M[f"vol{x}k"] = b & (v30 >= x * 1000)
+    for x in (1, 5): M[f"pris{x}vol100k"] = b & (CC >= x) & (v30 >= 1e5)
+    out = {"Date": CC.index}
+    for k, z in M.items():
+        n = z.sum(axis=1); out[k] = (100 * ((CC > m) & z).sum(axis=1) / n).round(2).values; out[k + "_n"] = n.values
+    pd.DataFrame(out).to_csv(os.path.join(DIR, "output", "prov_varianter.csv"), index=False)
     d = breadth(C, V, {t: pdj[t]["sector"] for t in C.columns})
     d = d[d.Date.isin(sorted(d.Date.unique())[-KEEP:])]
     if d.empty or d[d.Sector == "ALLA"].N.iloc[-1] < 800:

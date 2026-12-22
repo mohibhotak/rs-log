@@ -53,8 +53,9 @@ jobs:
           done
           head -3 output/rs_industries.csv
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: prov
-          path: prov/
-          retention-days: 1
+      - run: |
+          git config user.email "action@github.com"
+          git config user.name "GitHub Action"
+          git add -f output/prov_varianter.csv
+          git commit -m prov
+          git push
