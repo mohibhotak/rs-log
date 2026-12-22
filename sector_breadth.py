@@ -3,7 +3,8 @@
 #
 # Changelog (senaste forst):
 #   2026-12-22 (MBH "NCFD visar 74.19 medan din graf visar 80.7?"/Claude): skriver aven output/above5_nasdaq.csv = samma matt
-#       pa ALLA Nasdaq-noterade aktier utan likviditetsgrans, alltsa samma sorts urval som INDEX:NCFD. above5.csv ar oforandrad.
+#       pa Nasdaq-noterade aktier med kurs >= 5 USD och snittvolym 30 d >= 100 000. 20 urval provades mot kanda NCFD-varden:
+#       alla Nasdaq-aktier traffade 7 enheter fel i snitt, detta urval 1,2 (sex kanda dagar, storst 2,7). above5.csv ar oforandrad.
 #   2026-12-22 (MBH "Bygg!"/Claude): skriver aven output/above5.csv (Date, N, Above5) = andel likvida aktier over
 #       5-dagarssnittet, egen motsvarighet till INDEX:NCFD for FOMO-mataren. Egen fil: sector_breadth.csv ar oforandrad.
 #   2026-12-22 (MBH "Kor"/Claude): ny fil. Skriver output/sector_breadth.csv av samma kurser som RS redan hamtar.
@@ -25,6 +26,7 @@ OUT5N = os.path.join(DIR, "output", "above5_nasdaq.csv")
 SECTORS = ["Basic Materials", "Communication Services", "Consumer Cyclical", "Consumer Defensive", "Energy",
            "Financial Services", "Healthcare", "Industrials", "Real Estate", "Technology", "Utilities"]
 MIN_VOL30, MIN_DV50, KEEP = 500_000, 30_000_000, 325
+MIN_PRIS_N, MIN_VOL_N = 5, 100_000   # urvalet for above5_nasdaq.csv
 
 
 def frames(price_data, ref):
@@ -54,15 +56,18 @@ def nasdaq_common(t, d):
 
 def above5_all(price_data, ref):
     days = [c["datetime"] // 86400 for c in price_data[ref]["candles"]]
-    C = {}
+    C, V = {}, {}
     for t, d in price_data.items():
         if t != ref and nasdaq_common(t, d):
-            x = pd.Series([c["close"] for c in d["candles"]], index=[c["datetime"] // 86400 for c in d["candles"]])
-            C[t] = x[~x.index.duplicated(keep="last")]
-    C = pd.DataFrame(C).reindex(days).astype(float)
+            k = [c["datetime"] // 86400 for c in d["candles"]]
+            x, v = pd.Series([c["close"] for c in d["candles"]], index=k), pd.Series([c["volume"] for c in d["candles"]], index=k)
+            C[t], V[t] = x[~x.index.duplicated(keep="last")], v[~v.index.duplicated(keep="last")]
+    C, V = pd.DataFrame(C).reindex(days).astype(float), pd.DataFrame(V).reindex(days).astype(float)
+    ok = (C >= MIN_PRIS_N) & (V.rolling(30, min_periods=5).mean() >= MIN_VOL_N)
+    ok.index = [pd.Timestamp(x * 86400, unit="s").strftime("%Y-%m-%d") for x in days]
     C.index = [pd.Timestamp(x * 86400, unit="s").strftime("%Y-%m-%d") for x in days]
     m = C.rolling(5, min_periods=5).mean()
-    ok = C.notna() & m.notna()
+    ok = ok & C.notna() & m.notna()
     n = ok.sum(axis=1)
     d = pd.DataFrame({"Date": C.index, "N": n.values, "Above5": (100 * ((C > m) & ok).sum(axis=1) / n.where(n >= 5)).round(1).values})
     return d[d.Above5.notna()]
@@ -118,7 +123,7 @@ def main():
     e.sort_values("Date").to_csv(OUT5, index=False)
     print(f"above5.csv: {len(e)} dagar, {e.Date.min()} till {e.Date.max()}")
     q = above5_all(pdj, REFERENCE_TICKER)
-    if q.empty or q.N.iloc[-1] < 1500:
+    if q.empty or q.N.iloc[-1] < 900:
         raise ValueError("for fa aktier i above5_nasdaq, gamla filen behalls")
     if os.path.exists(OUT5N):
         o = pd.read_csv(OUT5N)
