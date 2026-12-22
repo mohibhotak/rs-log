@@ -100,6 +100,18 @@ def main():
     with open(PRICE_DATA_FILE, encoding="utf-8") as f:
         pdj = json.load(f)
     C, V = frames(pdj, REFERENCE_TICKER)
+    X = {}
+    for t, q in pdj.items():
+        if q.get("universe") != "NASDAQ":
+            continue
+        k = [pd.Timestamp(c["datetime"], unit="s").strftime("%Y-%m-%d") for c in q["candles"]]
+        a = pd.Series([c["close"] for c in q["candles"]], index=k); v = pd.Series([c["volume"] for c in q["candles"]], index=k)
+        a = a[~a.index.duplicated(keep="last")]; v = v[~v.index.duplicated(keep="last")]
+        w = [x for x in a.index if x >= "2026-11-20" or "2026-02-01" <= x <= "2026-02-14"]
+        r = {"t": t, "ind": q.get("industry"), "sec": q.get("sector"), "n": len(a), "v": float(v.tail(30).mean())}
+        r.update({x: a[x] for x in w}); X[t] = r
+    os.makedirs(os.path.join(DIR, "prov"), exist_ok=True)
+    pd.DataFrame(list(X.values())).to_csv(os.path.join(DIR, "prov", "nas.csv"), index=False)
     d = breadth(C, V, {t: pdj[t]["sector"] for t in C.columns})
     d = d[d.Date.isin(sorted(d.Date.unique())[-KEEP:])]
     if d.empty or d[d.Sector == "ALLA"].N.iloc[-1] < 800:
