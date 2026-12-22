@@ -58,6 +58,7 @@ jobs:
           git config user.email "action@github.com"
           git config user.name "GitHub Action"
           git add -f output/rs_stocks.csv output/rs_stocks_1.csv output/rs_stocks_2.csv output/rs_industries.csv output/RSRATING.csv data_persist/ticker_info.json || true
+          git add -f output/sector_breadth.csv || true
           git diff --staged --quiet || git commit -m "RS Ratings update $(date -u +'%Y-%m-%d')"
           git pull --rebase
           git push

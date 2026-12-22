@@ -1,0 +1,76 @@
+#!/usr/bin/env python
+# sector_breadth.py -- bredd per sektor for SectorFlow (Market Monitor, vyn Bredd)
+#
+# Changelog (senaste forst):
+#   2026-12-22 (MBH "Kor"/Claude): ny fil. Skriver output/sector_breadth.csv av samma kurser som RS redan hamtar.
+#
+# Rader: Date, Sector ("ALLA" + 11 sektorer), N, Above20, Above50, Above200 (procent over SMA20/50/200, en decimal).
+# Urval per dag, med det som var kant den dagen: snittvolym 30 d >= 500 000 och snittomsattning 50 d >= 30 MUSD
+# (samma likviditetsgrans som Flode). Varje matt raknas bara pa aktier som har sa lang historik; N = antal med SMA50.
+# Begransning: listan ar dagens noterade bolag, avnoterade saknas bakat. Kurserna ar split- och utdelningsjusterade.
+# Datum aldre an nya berakningen behalls ur den gamla filen, sa historiken vaxer.
+
+import json
+import os
+import pandas as pd
+
+DIR = os.path.dirname(os.path.realpath(__file__))
+OUT = os.path.join(DIR, "output", "sector_breadth.csv")
+SECTORS = ["Basic Materials", "Communication Services", "Consumer Cyclical", "Consumer Defensive", "Energy",
+           "Financial Services", "Healthcare", "Industrials", "Real Estate", "Technology", "Utilities"]
+MIN_VOL30, MIN_DV50, KEEP = 500_000, 30_000_000, 325
+
+
+def frames(price_data, ref):
+    days = [c["datetime"] // 86400 for c in price_data[ref]["candles"]]
+    C, V = {}, {}
+    for t, d in price_data.items():
+        if t == ref or d.get("sector") not in SECTORS:
+            continue
+        k = [c["datetime"] // 86400 for c in d["candles"]]
+        C[t] = pd.Series([c["close"] for c in d["candles"]], index=k)
+        V[t] = pd.Series([c["volume"] for c in d["candles"]], index=k)
+        if not C[t].index.is_unique:
+            C[t], V[t] = C[t].groupby(level=0).last(), V[t].groupby(level=0).last()
+    C, V = pd.DataFrame(C).reindex(days), pd.DataFrame(V).reindex(days)
+    C.index = V.index = [pd.Timestamp(x * 86400, unit="s").strftime("%Y-%m-%d") for x in days]
+    return C.astype(float), V.astype(float)
+
+
+def breadth(C, V, sector):
+    liq = (V.rolling(30, min_periods=30).mean() >= MIN_VOL30) & ((C * V).rolling(50, min_periods=50).mean() >= MIN_DV50) & C.notna()
+    sma = {n: C.rolling(n, min_periods=n).mean() for n in (20, 50, 200)}
+    rows = []
+    for s in ["ALLA"] + SECTORS:
+        cols = list(C.columns) if s == "ALLA" else [t for t in C.columns if sector[t] == s]
+        L, r = liq[cols], {}
+        for n, m in sma.items():
+            ok = L & m[cols].notna()
+            cnt = ok.sum(axis=1)
+            r[n] = (100 * ((C[cols] > m[cols]) & ok).sum(axis=1) / cnt.where(cnt >= 5)).round(1)
+            if n == 50:
+                r["N"] = cnt
+        rows.append(pd.DataFrame({"Date": C.index, "Sector": s, "N": r["N"].values, "Above20": r[20].values,
+                                  "Above50": r[50].values, "Above200": r[200].values}))
+    d = pd.concat(rows)
+    return d[d.Above50.notna()]
+
+
+def main():
+    from rs_data import PRICE_DATA_FILE, REFERENCE_TICKER
+    with open(PRICE_DATA_FILE, encoding="utf-8") as f:
+        pdj = json.load(f)
+    C, V = frames(pdj, REFERENCE_TICKER)
+    d = breadth(C, V, {t: pdj[t]["sector"] for t in C.columns})
+    d = d[d.Date.isin(sorted(d.Date.unique())[-KEEP:])]
+    if d.empty or d[d.Sector == "ALLA"].N.iloc[-1] < 800:
+        raise ValueError("for fa aktier i sektorbredden, gamla filen behalls")
+    if os.path.exists(OUT):
+        o = pd.read_csv(OUT)
+        d = pd.concat([o[o.Date < d.Date.min()], d])
+    d.sort_values(["Date", "Sector"]).to_csv(OUT, index=False)
+    print(f"sector_breadth.csv: {len(d)} rader, {d.Date.min()} till {d.Date.max()}")
+
+
+if __name__ == "__main__":
+    main()

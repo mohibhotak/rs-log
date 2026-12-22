@@ -3,6 +3,7 @@ import sys
 
 # 2026-12-22 (MBH/Claude): GitHub startar schemalagda jobb flera timmar sent. Flera starttider per natt;
 #   en start hoppar over jobbet om rs_stocks.csv redan bygger pa senaste avslutade session.
+#   2026-12-22: skriver aven output/sector_breadth.csv (bredd per sektor), se sector_breadth.py.
 
 def already_done():
    if os.environ.get("RS_SKIP_IF_DONE") != "1":
@@ -33,6 +34,11 @@ def main():
    else:
       rs_data.main(forceTDA=="true")
    rs_ranking.main(skipEnter=="true")
+   try:
+      import sector_breadth
+      sector_breadth.main()
+   except Exception as e:   # far aldrig stoppa RS-listan
+      print(f"::warning::sector_breadth misslyckades: {e}")
 
 if __name__ == "__main__":
    main()
