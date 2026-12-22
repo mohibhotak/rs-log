@@ -2,6 +2,8 @@
 # sector_breadth.py -- bredd per sektor for SectorFlow (Market Monitor, vyn Bredd)
 #
 # Changelog (senaste forst):
+#   2026-12-22 (MBH "Bygg!"/Claude): skriver aven output/above5.csv (Date, N, Above5) = andel likvida aktier over
+#       5-dagarssnittet, egen motsvarighet till INDEX:NCFD for FOMO-mataren. Egen fil: sector_breadth.csv ar oforandrad.
 #   2026-12-22 (MBH "Kor"/Claude): ny fil. Skriver output/sector_breadth.csv av samma kurser som RS redan hamtar.
 #
 # Rader: Date, Sector ("ALLA" + 11 sektorer), N, Above20, Above50, Above200 (procent over SMA20/50/200, en decimal).
@@ -16,6 +18,7 @@ import pandas as pd
 
 DIR = os.path.dirname(os.path.realpath(__file__))
 OUT = os.path.join(DIR, "output", "sector_breadth.csv")
+OUT5 = os.path.join(DIR, "output", "above5.csv")
 SECTORS = ["Basic Materials", "Communication Services", "Consumer Cyclical", "Consumer Defensive", "Energy",
            "Financial Services", "Healthcare", "Industrials", "Real Estate", "Technology", "Utilities"]
 MIN_VOL30, MIN_DV50, KEEP = 500_000, 30_000_000, 325
@@ -37,8 +40,20 @@ def frames(price_data, ref):
     return C.astype(float), V.astype(float)
 
 
+def liquid(C, V):
+    return (V.rolling(30, min_periods=30).mean() >= MIN_VOL30) & ((C * V).rolling(50, min_periods=50).mean() >= MIN_DV50) & C.notna()
+
+
+def above5(C, V):
+    m = C.rolling(5, min_periods=5).mean()
+    ok = liquid(C, V) & m.notna()
+    n = ok.sum(axis=1)
+    d = pd.DataFrame({"Date": C.index, "N": n.values, "Above5": (100 * ((C > m) & ok).sum(axis=1) / n.where(n >= 5)).round(1).values})
+    return d[d.Above5.notna()]
+
+
 def breadth(C, V, sector):
-    liq = (V.rolling(30, min_periods=30).mean() >= MIN_VOL30) & ((C * V).rolling(50, min_periods=50).mean() >= MIN_DV50) & C.notna()
+    liq = liquid(C, V)
     sma = {n: C.rolling(n, min_periods=n).mean() for n in (20, 50, 200)}
     rows = []
     for s in ["ALLA"] + SECTORS:
@@ -70,6 +85,14 @@ def main():
         d = pd.concat([o[o.Date < d.Date.min()], d])
     d.sort_values(["Date", "Sector"]).to_csv(OUT, index=False)
     print(f"sector_breadth.csv: {len(d)} rader, {d.Date.min()} till {d.Date.max()}")
+    e = above5(C, V)
+    if e.empty or e.N.iloc[-1] < 800:
+        raise ValueError("for fa aktier i above5, gamla filen behalls")
+    if os.path.exists(OUT5):
+        o = pd.read_csv(OUT5)
+        e = pd.concat([o[o.Date < e.Date.min()], e])
+    e.sort_values("Date").to_csv(OUT5, index=False)
+    print(f"above5.csv: {len(e)} dagar, {e.Date.min()} till {e.Date.max()}")
 
 
 if __name__ == "__main__":
