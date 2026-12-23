@@ -1,11 +1,12 @@
 name: Prov egen Market Monitor (radata)
 
-# 2026-12-23 (MBH/Claude): bara manuell. Hamtar kurser for alla noterade aktier till en artefakt. Skriver inget i repot.
+# 2026-12-23 (MBH/Claude): bara manuell. Hamtar kurser for alla noterade aktier och raknar matten. Radatan ligger kvar som artefakt i 7 dagar;
+# bara antalen (inga kurser) skrivs, till provgrenen prov-mm. Ror inte output/.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   hamta:
@@ -26,3 +27,11 @@ jobs:
             ra.npz
             lista.csv
           retention-days: 7
+      - run: python egen_mm/rakna.py ra.npz lista.csv matt.csv 2024-12-01
+      - name: Spara antalen pa provgrenen
+        run: |
+          git config user.email "action@github.com"
+          git config user.name "GitHub Action"
+          cp matt.csv lista.csv /tmp/
+          git checkout --orphan prov-mm && git rm -rfq . && cp /tmp/matt.csv /tmp/lista.csv . && git add matt.csv lista.csv
+          git commit -qm "Prov egen MM $(date -u +'%Y-%m-%d %H:%M')" && git push -f origin prov-mm
