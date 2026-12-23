@@ -12,8 +12,14 @@ for i in range(0, len(T), 200):
     for f in range(3):
         try: hamta(T[i:i + 200]); break
         except Exception as e: print(i, e); time.sleep(20)
-har = set().union(*[set(d["Close"].columns[d["Close"].notna().any()]) for d in D]); s = [t for t in T if t not in har]; print("andra forsoket", len(s))
-for i in range(0, len(s), 100): hamta(s[i:i + 100])
+for varv in range(5):   # Yahoo stryper stora hamtningar: ta om det som saknas i sma delar med paus
+    har = set().union(*[set(d["Close"].columns[d["Close"].notna().any()]) for d in D]); s = [t for t in T if t not in har]; print("varv", varv, "saknas", len(s), flush=True)
+    if len(s) < 100: break
+    time.sleep(60)
+    for i in range(0, len(s), 50):
+        try: hamta(s[i:i + 50])
+        except Exception as e: print(i, e)
+        time.sleep(2)
 rad = {}
 for d in D:
     for t in d["Close"].columns:
