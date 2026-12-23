@@ -1,0 +1,27 @@
+name: ADR och omsattning for alla aktier (TradingView-listorna)
+
+# 2026-12-23 (MBH/Claude): bara manuell, en gang per ar. Skriver till grenen adr-listor.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  adr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - run: python egen_mm/adr.py adr.csv
+      - run: |
+          git config user.email "action@github.com"
+          git config user.name "GitHub Action"
+          cp adr.csv /tmp/
+          git checkout --orphan adr-listor && git rm -rfq --cached . && git clean -fdxq && cp /tmp/adr.csv . && git add adr.csv
+          git commit -qm "ADR $(date -u +'%Y-%m-%d %H:%M')" && git push -f origin adr-listor
