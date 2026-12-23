@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # egen_mm/rakna.py -- raknar Bondes matt (stockbee.blogspot.com 2014-08 och 2011-08) pa radatan, uppdelat pa bors, papperstyp och historiklangd.
 # Antalen kan laggas ihop, sa olika urval gar att jamfora utan att radatan lamnar korningen.
-# 2026-12-23 (MBH/Claude): ny fil.
+# 2026-12-23 (MBH/Claude): ny fil. Samma dag: utrakningen flyttad till matt(), delas med dag.py.
 import sys
 import numpy as np, pandas as pd
 
@@ -19,11 +19,8 @@ def typ(s, n):
     if "partner" in n or " lp " in n or " l.p." in n: return "lp"
     return "aktie"
 
-def main(npz, lista, ut):
-    z = np.load(npz, allow_pickle=False); d = z["d"]; t = [str(x) for x in z["t"]]
-    C, V = pd.DataFrame(z["c"].astype(float), d, t), pd.DataFrame(z["v"].astype(float), d, t)
-    ok = C.notna().sum(axis=1) > 0.5 * C.notna().sum(axis=1).median(); C, V = C[ok], V[ok]
-    L = pd.read_csv(lista, dtype=str, keep_default_na=False); L["t"] = L.Symbol.str.replace(".", "-"); L = L.set_index("t").reindex(t)
+def matt(C, V):
+    """Alla matt som sant/falskt per dag och aktie. C, V = stangning och volym (dag x aktie)."""
     har = C.notna()
     C2 = C.ffill(limit=5)
     dv = C2.rolling(20, min_periods=20).mean() * V.fillna(0).rolling(20, min_periods=20).mean() >= 250_000
@@ -39,6 +36,14 @@ def main(npz, lista, ut):
     for n in (40, 50, 20, 200):
         s = C2.rolling(n, min_periods=n).mean(); m[f"n{n}"], m[f"over{n}"] = s.notna() & har, (C > s) & har
     m["n"] = har; m["ndv"] = har & dv
+    return m
+
+def main(npz, lista, ut):
+    z = np.load(npz, allow_pickle=False); d = z["d"]; t = [str(x) for x in z["t"]]
+    C, V = pd.DataFrame(z["c"].astype(float), d, t), pd.DataFrame(z["v"].astype(float), d, t)
+    ok = C.notna().sum(axis=1) > 0.5 * C.notna().sum(axis=1).median(); C, V = C[ok], V[ok]
+    L = pd.read_csv(lista, dtype=str, keep_default_na=False); L["t"] = L.Symbol.str.replace(".", "-"); L = L.set_index("t").reindex(t)
+    m = matt(C, V)
     kat = [f"{e}|{typ(s, n)}" for s, e, n in zip(L.Symbol, L["Listing Exchange"], L["Security Name"])]
     kat = np.array(kat); rader = []
     for nm, x in m.items():
