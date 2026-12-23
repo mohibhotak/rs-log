@@ -28,7 +28,7 @@ def rakna(C, V, L):
     for n in (5, 10): u[f"R{n}"] = (u.Up4.rolling(n).sum() / u.Dn4.rolling(n).sum()).round(2)
     b = (L.ty.isin(NYSE) & (L.ex == "N")).reindex(C.columns, fill_value=False).values
     raw = 100 * m["over40"].loc[:, b].sum(axis=1) / m["n40"].loc[:, b].sum(axis=1)
-    u["Above40"] = raw.round(2); u["T2108"] = (-0.25 + 0.855 * raw).round(2)   # omraknad till Wordens skala, prov 2026: medianfel 0,7, storsta 3,1
+    u["T2108"] = (-0.25 + 0.855 * raw).round(2); u["Above40"] = raw.round(2)   # omraknad till Wordens skala, prov 2026: medianfel 0,7, storsta 3,1
     return u
 
 def klar_dag(nu=None):
