@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # egen_mm/ledarprov.py -- hur gar det for ledare 1-3 i sin grupp nar Flodes sokningar ger traff? Bara manuell korning.
-# 2026-12-23 (MBH 12:47/Claude): ny fil. Reglerna = Scanners.gs v16.137 (Actionable, DID, L.P, HV1Y, HVE, 3W, RS High, RS Before Price), vektoriserade.
+# 2026-12-23 (MBH 12:47/Claude): ny fil (samma dag: slutslingan laser fardiga matriser, var for langsam). Reglerna = Scanners.gs v16.137 (Actionable, DID, L.P, HV1Y, HVE, 3W, RS High, RS Before Price), vektoriserade.
 # Kvallen t: signal. Dag t+1: kop om kursen gar over signaldagens hogsta (max av oppning och hogsta + 1 cent).
 # Begransningar: dagens aktielista (avnoterade saknas), dagens branschindelning, HVE = hogsta sedan 2017, gruppens penningflode ingar inte.
 import json, sys, time
@@ -92,8 +92,9 @@ def main(start, fran, ut):
     cv, lv, ov, hv, ev = C.values, L.values, O.values, H.values, e10.values; n = len(C); sv = spy.values; rad = []
     ix = np.argwhere(bas_.values); print("kandidatdagar", len(ix))
     M = {k: v.fillna(False).values for k, v in S.items()}; kv, tv, av = kop.values, traff.values, adr.values
+    pv, nv, gv, x1, x5 = (np.array(z.values, dtype='float64') for z in (pos, nl, gp, ext10, ext50)); dag = [x.strftime('%Y-%m-%d') for x in C.index]; tick = list(C.columns); t0 = time.time()
     for i, j in ix:
-        r_ = [C.index[i].strftime("%Y-%m-%d"), C.columns[j], int(pos.values[i, j]), int(nl.values[i, j]), round(float(gp.values[i, j]), 0), round(float(ext10.values[i, j]), 2), round(float(ext50.values[i, j]), 2), round(float(av[i, j]), 1)] + [int(M[k][i, j]) for k in M]
+        r_ = [dag[i], tick[j], int(pv[i, j]), int(nv[i, j]), round(gv[i, j], 0), round(x1[i, j], 2), round(x5[i, j], 2), round(float(av[i, j]), 1)] + [int(M[k][i, j]) for k in M]
         def fram(k): return round(100 * (cv[i + k, j] / ov[i + 1, j] - 1), 2) if i + k < n and ov[i + 1, j] > 0 else ""
         def fs(k): return round(100 * (sv[i + k] / sv[i] - 1), 2) if i + k < n else ""
         r_ += [fram(5) if i + 5 < n else "", fram(10) if i + 10 < n else "", fram(20) if i + 20 < n else "", fs(5), fs(10), fs(20)]
@@ -116,6 +117,6 @@ def main(start, fran, ut):
                 if res is not None: utr = [round(100 * (res / e - 1), 2), round((res - e) / risk, 2), round(100 * risk / e, 2), d]
         rad.append(r_ + utr)
     K = ["Date", "Ticker", "Pos", "NLiq", "GrpPct", "Ext10", "Ext50", "ADR"] + list(M) + ["F5", "F10", "F20", "S5", "S10", "S20", "Pct", "R", "Risk", "Days"]
-    pd.DataFrame(rad, columns=K).to_csv(ut, index=False, compression="gzip"); print(len(rad), "rader"); print({k: int(M[k][bas_.values].sum()) for k in M})
+    pd.DataFrame(rad, columns=K).to_csv(ut, index=False, compression="gzip"); print(len(rad), "rader", round(time.time() - t0), "s"); print({k: int(M[k][bas_.values].sum()) for k in M})
 
 if __name__ == "__main__": main(*sys.argv[1:4])
