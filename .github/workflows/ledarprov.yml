@@ -1,0 +1,27 @@
+name: Prov ledare 1-3 och sokningarna
+
+# 2026-12-23 (MBH/Claude): bara manuell. Skriver signaldagar och utfall (inga kurser) till provgrenen prov-ledare.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - run: python egen_mm/ledarprov.py 2017-01-01 2018-02-01 ledare.csv.gz
+      - run: |
+          git config user.email "action@github.com"
+          git config user.name "GitHub Action"
+          cp ledare.csv.gz /tmp/
+          git checkout --orphan prov-ledare && git rm -rfq --cached . && git clean -fdxq && cp /tmp/ledare.csv.gz . && git add ledare.csv.gz
+          git commit -qm "Ledarprov $(date -u +'%Y-%m-%d %H:%M')" && git push -f origin prov-ledare
