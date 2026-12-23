@@ -1,0 +1,47 @@
+name: Prov nattkurser (parallellt)
+
+# 2026-12-23 (MBH "Gor det vid sidan om"/Claude): provar att kora motorns nattliga aktiehamtning i GitHub.
+# Skriver BARA till grenen prov-nattkurser. Ror inte output/, RS-korningen, motorn eller arsfilen.
+# Fem starttider kring motorns egen natt (01-04 svensk tid). Forsta som blir av gor jobbet, resten loggar bara starttiden.
+
+on:
+  schedule:
+    - cron: '7 0 * * 2-6'
+    - cron: '37 0 * * 2-6'
+    - cron: '7 1 * * 2-6'
+    - cron: '47 1 * * 2-6'
+    - cron: '17 3 * * 2-6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prov-nattkurser
+  cancel-in-progress: false
+
+jobs:
+  prov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: prov-nattkurser
+          path: ut
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Kor
+        env:
+          PLAN: ${{ github.event.schedule || 'manuell' }}
+        run: node prov_natt/kor.js ut
+      - name: Spara pa provgrenen
+        working-directory: ut
+        run: |
+          git config user.email "action@github.com"
+          git config user.name "GitHub Action"
+          git add -A
+          git diff --staged --quiet || git commit -m "Prov nattkurser $(date -u +'%Y-%m-%d %H:%M')"
+          git push
