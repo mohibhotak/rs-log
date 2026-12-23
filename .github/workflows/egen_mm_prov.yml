@@ -11,7 +11,7 @@ permissions:
 jobs:
   hamta:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,7 +19,9 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
       - run: pip install -r requirements.txt
-      - run: python egen_mm/hamta.py 2024-08-01 ra.npz
+      - run: python rs_data.py
+      - run: python egen_mm/fran_rs.py ra.npz
+      - run: python -c "from egen_mm.hamta import lista; lista().to_csv('lista.csv', index=False)"
       - uses: actions/upload-artifact@v4
         with:
           name: ra
@@ -27,11 +29,11 @@ jobs:
             ra.npz
             lista.csv
           retention-days: 7
-      - run: python egen_mm/rakna.py ra.npz lista.csv matt.csv 2024-12-01
+      - run: python egen_mm/rakna.py ra.npz lista.csv matt.csv 2025-07-01
       - name: Spara antalen pa provgrenen
         run: |
           git config user.email "action@github.com"
           git config user.name "GitHub Action"
           cp matt.csv lista.csv /tmp/
-          git checkout --orphan prov-mm && git rm -rfq . && cp /tmp/matt.csv /tmp/lista.csv . && git add matt.csv lista.csv
+          git checkout --orphan prov-mm && git rm -rfq --cached . && git clean -fdxq && cp /tmp/matt.csv /tmp/lista.csv . && git add matt.csv lista.csv
           git commit -qm "Prov egen MM $(date -u +'%Y-%m-%d %H:%M')" && git push -f origin prov-mm
