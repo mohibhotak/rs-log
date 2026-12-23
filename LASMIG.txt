@@ -1,0 +1,1 @@
+Provgren for nattkurser. Skrivs av .github/workflows/prov_natt.yml. Anvands inte av SectorFlow.
