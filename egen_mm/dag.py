@@ -4,7 +4,7 @@
 # FARDIGA DAGAR ANDRAS ALDRIG: bara dagar efter sista raden laggs till. Skalet: omvanda splittar skriver om gamla kurser, sa historik som raknas i
 # efterhand far for manga aktier over 5 dollar (manad ned 25 %: 1,3-1,9 ganger for hogt efter nagra manader).
 # Source: "live" = raknad samma kvall eller natten efter, "backfill" = raknad i efterhand.
-# 2026-12-23 (MBH "Ja!"/Claude): ny fil. Korrs som eget steg i output.yml och kan aldrig stoppa RS-jobbet.
+# 2026-12-23 (MBH "Ja!"/Claude): ny fil (samma dag: vantar om dagen fore ar tom hos Yahoo). Korrs som eget steg i output.yml och kan aldrig stoppa RS-jobbet.
 import os, sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -47,7 +47,11 @@ def main():
     L = lista(); L.index = L.Symbol.str.replace(".", "-"); L["ty"] = [typ(s, n) for s, n in zip(L.Symbol, L["Security Name"])]; L["ex"] = L["Listing Exchange"]
     u = rakna(C, V, L); u = u.loc[[x for x in nya if x in u.index]]
     med = u.Stocks.median() if not len(gammal) else pd.to_numeric(gammal.Stocks).tail(10).median()
-    dalig = u.index[u.Stocks < 0.95 * med]
+    # Lucka hos Yahoo dagen fore (tom stangning): da blir "4 % i dag" en tvadagarsrorelse. Vanta, dagen tas nasta natt.
+    har = C.notna().sum(axis=1); hel = har.median(); fore = {x: d[d.index(x) - 1] for x in u.index if d.index(x)}
+    lucka = [x for x in u.index if x in fore and har.get(fore[x], 0) < 0.9 * hel]
+    dalig = u.index[(u.Stocks < 0.95 * med) | u.index.isin(lucka)]
+    if lucka: print("dagen fore har for fa kurser:", lucka)
     if len(dalig): print("for fa aktier, vantar:", list(dalig)); u = u.loc[:dalig[0]].iloc[:-1]
     if not len(u): return
     u["SPY"] = spy.reindex(u.index).round(2)
