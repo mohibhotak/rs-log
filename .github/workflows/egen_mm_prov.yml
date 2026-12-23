@@ -1,0 +1,28 @@
+name: Prov egen Market Monitor (radata)
+
+# 2026-12-23 (MBH/Claude): bara manuell. Hamtar kurser for alla noterade aktier till en artefakt. Skriver inget i repot.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hamta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - run: python egen_mm/hamta.py 2024-08-01 ra.npz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ra
+          path: |
+            ra.npz
+            lista.csv
+          retention-days: 7
