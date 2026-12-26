@@ -1,0 +1,29 @@
+5174 aktier
+varv 0 kvar 5174
+varv 1 kvar 37
+hamtade 5138
+kandidater 51003 {'RA': 37860, 'UTAN': 7186, 'RSH+RSB': 2179, 'RSH': 2102, 'RSB': 947, 'RA+UTAN': 590, 'RA+RSB': 78, 'RA+RSH': 36, 'RA+RSH+RSB': 25}
+2018-02-02 22 affarer 3 anrop 1 s {'ingen_minut': 0, 'avviker': 1, 'ok': 14}
+2018-06-27 3233 affarer 309 anrop 96 s {'ingen_minut': 8, 'avviker': 52, 'ok': 1427}
+2018-11-19 5194 affarer 588 anrop 182 s {'ingen_minut': 19, 'avviker': 67, 'ok': 2305}
+2019-04-22 6853 affarer 869 anrop 269 s {'ingen_minut': 19, 'avviker': 73, 'ok': 3040}
+2019-09-16 8445 affarer 1154 anrop 358 s {'ingen_minut': 31, 'avviker': 92, 'ok': 3713}
+2020-02-14 9671 affarer 1433 anrop 444 s {'ingen_minut': 31, 'avviker': 123, 'ok': 4260}
+2020-07-13 15029 affarer 1819 anrop 564 s {'ingen_minut': 33, 'avviker': 181, 'ok': 6669}
+2020-12-02 22296 affarer 2234 anrop 693 s {'ingen_minut': 60, 'avviker': 245, 'ok': 9864}
+2021-04-28 30622 affarer 2688 anrop 833 s {'ingen_minut': 105, 'avviker': 364, 'ok': 13500}
+2021-09-21 34623 affarer 3021 anrop 937 s {'ingen_minut': 123, 'avviker': 425, 'ok': 15320}
+2022-02-14 37885 affarer 3325 anrop 1031 s {'ingen_minut': 138, 'avviker': 438, 'ok': 16825}
+2022-07-13 42587 affarer 3684 anrop 1142 s {'ingen_minut': 140, 'avviker': 497, 'ok': 18924}
+2022-12-02 46246 affarer 4011 anrop 1244 s {'ingen_minut': 141, 'avviker': 521, 'ok': 20541}
+2023-05-01 49753 affarer 4322 anrop 1340 s {'ingen_minut': 142, 'avviker': 556, 'ok': 22125}
+2023-09-22 52643 affarer 4618 anrop 1432 s {'ingen_minut': 142, 'avviker': 556, 'ok': 23421}
+2024-02-15 55010 affarer 4920 anrop 1525 s {'ingen_minut': 142, 'avviker': 563, 'ok': 24445}
+2024-07-11 58997 affarer 5232 anrop 1622 s {'ingen_minut': 149, 'avviker': 592, 'ok': 26236}
+2024-12-02 62776 affarer 5544 anrop 1719 s {'ingen_minut': 149, 'avviker': 600, 'ok': 27922}
+2025-04-29 68245 affarer 5919 anrop 1835 s {'ingen_minut': 157, 'avviker': 610, 'ok': 30566}
+2025-09-22 75495 affarer 6321 anrop 1960 s {'ingen_minut': 159, 'avviker': 625, 'ok': 33703}
+2026-02-13 86434 affarer 6855 anrop 2126 s {'ingen_minut': 166, 'avviker': 669, 'ok': 38584}
+2026-07-10 100387 affarer 7514 anrop 2330 s {'ingen_minut': 166, 'avviker': 718, 'ok': 44914}
+2026-12-01 110254 affarer 8005 anrop 2484 s {'ingen_minut': 168, 'avviker': 747, 'ok': 49406}
+KLART 111763 {'ingen_minut': 168, 'avviker': 747, 'ok': 50088} 8081 anrop
