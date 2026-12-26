@@ -1,0 +1,20 @@
+5174 aktier
+varv 0 kvar 5174
+varv 1 kvar 37
+hamtade 5138
+kandidater 3923 {'UTAN+H52': 817, 'H52': 662, 'H52+ATH': 457, 'UTAN+H52+ATH': 367, 'RSH+H52': 217, 'RSH+RSB+ATH': 215, 'RSH+H52+ATH': 201, 'RSH+ATH': 185, 'RSH+RSB+H52+ATH': 178, 'RSH+RSB+H52': 137, 'RSB+H52+ATH': 116, 'RSB+H52': 110, 'ATH': 94, 'RSB+ATH': 28, 'RA+H52': 24, 'UTAN+ATH': 24, 'RA+UTAN+H52': 24, 'RA+ATH': 18, 'RA+H52+ATH': 15, 'RA+UTAN+H52+ATH': 10, 'RA+RSB+H52+ATH': 7, 'RA+RSB+ATH': 4, 'RA+RSH+ATH': 4, 'RA+UTAN+ATH': 3, 'RA+RSB+H52': 2, 'RA+RSH+RSB+H52+ATH': 2, 'RA+RSH+H52+ATH': 1, 'RA+RSH+RSB+H52': 1}
+2018-02-02 9 affarer 3 anrop 1 s {'ingen_minut': 0, 'avviker': 0, 'ok': 6}
+2019-04-18 367 affarer 249 anrop 77 s {'ingen_minut': 5, 'avviker': 0, 'ok': 164}
+2020-04-08 717 affarer 487 anrop 151 s {'ingen_minut': 5, 'avviker': 8, 'ok': 319}
+2020-10-13 1364 affarer 747 anrop 231 s {'ingen_minut': 6, 'avviker': 17, 'ok': 616}
+2021-05-19 2308 affarer 1009 anrop 313 s {'ingen_minut': 11, 'avviker': 35, 'ok': 1009}
+2022-02-07 2797 affarer 1251 anrop 388 s {'ingen_minut': 15, 'avviker': 37, 'ok': 1221}
+2022-11-21 3441 affarer 1503 anrop 466 s {'ingen_minut': 15, 'avviker': 41, 'ok': 1488}
+2023-08-23 4003 affarer 1760 anrop 546 s {'ingen_minut': 15, 'avviker': 42, 'ok': 1724}
+2024-04-19 4548 affarer 2009 anrop 623 s {'ingen_minut': 15, 'avviker': 43, 'ok': 1954}
+2024-11-19 5191 affarer 2266 anrop 702 s {'ingen_minut': 15, 'avviker': 44, 'ok': 2223}
+2025-06-26 5767 affarer 2515 anrop 780 s {'ingen_minut': 15, 'avviker': 45, 'ok': 2500}
+2025-12-04 6743 affarer 2774 anrop 860 s {'ingen_minut': 16, 'avviker': 49, 'ok': 2926}
+2026-05-18 7795 affarer 3039 anrop 942 s {'ingen_minut': 17, 'avviker': 50, 'ok': 3363}
+2026-11-10 8675 affarer 3304 anrop 1024 s {'ingen_minut': 17, 'avviker': 52, 'ok': 3762}
+KLART 8879 {'ingen_minut': 17, 'avviker': 53, 'ok': 3853} 3375 anrop
