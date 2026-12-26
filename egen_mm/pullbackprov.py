@@ -27,16 +27,19 @@ def signaler(F, ind, wilder, dagar_sedan):
     q = C.div(spy, axis=0); ny = q >= q.rolling(250, min_periods=250).max() * (1 - 1e-9); hh = H.rolling(250, min_periods=250).max(); rsh, rsb = ny & (H >= hh), ny & (H < hh)
     rs10 = ny.rolling(10, min_periods=1).max() > 0
     act = (pct >= 70) & (adr >= 3) & (dv50 >= 40_000_000) & (v30 >= 500_000) & (e5 > s50) & (e10 > s50) & (e20 > s50) & (s50 > s200) & (ext10 <= 1) & (ext50 < 4.5) & ((gp >= 70) | rs10)
+    # forsta 52-veckorshogsta / hogsta sedan 2017 pa minst 60 borsdagar (MBH 26/12 12:37)
+    n52 = H > hh.shift(1); f52 = n52 & ~(n52.shift(1, fill_value=False).rolling(60, min_periods=1).max() > 0)
+    nath = H > H.expanding(250).max().shift(1); fath = nath & ~(nath.shift(1, fill_value=False).rolling(60, min_periods=1).max() > 0)
     ben = H.rolling(63).max() / L.rolling(126, min_periods=63).min() - 1; bas = dagar_sedan(H, 63)
     foc = (ben >= .3) & (bas >= 5) & (1 - L.rolling(5).min() / H.rolling(63).max() <= .25) & (C > s50) & (e20 > s50) & (s50 > s200) & (adr >= 3) & (pct >= 70) & (ext10 <= 1) & (ext50 <= 4)
     grund = liq & ~dod & (adr >= 3) & (pct >= 70) & (C > s50) & (e20 > s50)
-    return dict(e10=e10, e20=e20, s50=s50, adr=adr, pct=pct, pos=pos, gp=gp, ext10=ext10, ext50=ext50, rsh=rsh, rsb=rsb, act=act, foc=foc, grund=grund)
+    return dict(e10=e10, e20=e20, s50=s50, adr=adr, pct=pct, pos=pos, gp=gp, ext10=ext10, ext50=ext50, rsh=rsh, rsb=rsb, f52=f52, fath=fath, act=act, foc=foc, grund=grund)
 
-def kandidater(F, S, fran):
+def kandidater(F, S, fran, bara=""):
     """Kvallen t. Rekyldagen = t+1. Endast dagens lagsta anvands for att valja vilka dagar minutdata ska hamtas for; sjalva berorigen maste ske fore kopet i minutprovet."""
     H, L, C = (F[f].values.astype("float64") for f in ("High", "Low", "Close")); n, m = C.shape
     e10, e20, adr = (S[k].values.astype("float64") for k in ("e10", "e20", "adr"))
-    g, ra = S["grund"].values, (S["foc"] & S["act"]).values; rsh, rsb = S["rsh"].values, S["rsb"].values
+    g, ra = S["grund"].values, (S["foc"] & S["act"]).values; rsh, rsb, f52, fath = (S[k].values for k in ("rsh", "rsb", "f52", "fath"))
     uppe = L > e10_igar(e10) * ZON                                   # lagsta hall sig over gardagens EMA10-zon
     lyft = uppe & np.roll(uppe, 1, 0) & np.roll(uppe, 2, 0)
     start = np.searchsorted(F["Close"].index.values, np.datetime64(fran)); ut = []
@@ -55,7 +58,9 @@ def kandidater(F, S, fran):
                 if upp(rh): grp.append("RSH")
                 if upp(rb): grp.append("RSB")
                 if len(rh) == 0 and len(rb) == 0 and np.nanmax(H[t - 19:t + 1, j]) >= C[t - 20, j] * (1 + 2 * a): grp.append("UTAN")
-            if grp: ut.append((t, j, "+".join(grp)))
+                if f52[t - 19:t + 1, j].any(): grp.append("H52")
+                if fath[t - 19:t + 1, j].any(): grp.append("ATH")
+            if grp and (not bara or set(grp) & set(bara.split(","))): ut.append((t, j, "+".join(grp)))
     return ut
 
 def e10_igar(e): x = np.roll(e, 1, 0); x[0] = np.nan; return x
@@ -155,9 +160,9 @@ class Alpaca:
                 p["page_token"] = j["next_page_token"]
         return {k: np.array([[(pd.Timestamp(x["t"]) - a).total_seconds() / 60, x["o"], x["h"], x["l"], x["c"]] for x in v]) for k, v in ut.items()}
 
-def main(start, fran, till, ut):
+def main(start, fran, till, bara, ut):
     from ledarprov import hamta, wilder, dagar_sedan
-    F, ind = hamta(start); S = signaler(F, ind, wilder, dagar_sedan); K = [k for k in kandidater(F, S, fran) if str(F["Close"].index[k[0] + 1])[:10] <= till]
+    F, ind = hamta(start); S = signaler(F, ind, wilder, dagar_sedan); K = [k for k in kandidater(F, S, fran, bara.replace('ALLA', '')) if str(F["Close"].index[k[0] + 1])[:10] <= till]
     idx, tick = F["Close"].index, list(F["Close"].columns); dag = [str(x)[:10] for x in idx]; print("kandidater", len(K), pd.Series([k[2] for k in K]).value_counts().to_dict(), flush=True)
     A = {f: F[f].values.astype("float64") for f in ("Open", "High", "Low", "Close")}; E1, E2, AD = (S[k].values.astype("float64") for k in ("e10", "e20", "adr")); s50 = S["s50"].values
     P = {k: S[k].values for k in ("pct", "pos", "gp", "ext10", "ext50")}
@@ -198,4 +203,4 @@ def main(start, fran, till, ut):
     pd.DataFrame(rad, columns=K_).to_csv(ut, index=False, compression="gzip"); print("KLART", len(rad), ej, ap.n, "anrop")
     pd.DataFrame([[k, v] for k, v in ej.items()] + [["kandidater", len(K)]], columns=["vad", "antal"]).to_csv("pullback_status.csv", index=False)
 
-if __name__ == "__main__": main(*sys.argv[1:5])
+if __name__ == "__main__": main(*sys.argv[1:6])

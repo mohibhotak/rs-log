@@ -35,4 +35,4 @@ jobs:
           git config user.name "GitHub Action"
           mkdir -p /tmp/u && cp pullback.csv.gz pullback_status.csv logg.txt egen_mm/pullback_arg.txt /tmp/u/ 2>/dev/null || true
           git checkout -q --orphan ut && git rm -rfq --cached . && git clean -fdxq && cp /tmp/u/* . && git add -A
-          git commit -qm "Pullbackprov $(date -u +'%Y-%m-%d %H:%M')" && git push -f origin ut:prov-pullback-ut
+          git commit -qm "Pullbackprov $(date -u +'%Y-%m-%d %H:%M')" && git push -f origin ut:$(cat pullback_arg.txt | grep -q ALLA && echo prov-pullback-ut || echo prov-pullback-ut2)
