@@ -1,0 +1,38 @@
+name: Prov rekyl till EMA10-20 (minutkurser)
+
+# 2026-12-26 (MBH/Claude): kors nar grenen prov-pullback andras. Skriver bara affarer och utfall (inga kurser) till grenen prov-pullback-ut.
+on:
+  push:
+    branches: [prov-pullback]
+
+permissions:
+  contents: write
+
+concurrency: pullbackprov
+
+jobs:
+  prov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - name: Kor
+        env:
+          ALPACA_KEY_ID: ${{ secrets.ALPACA_KEY_ID }}
+          ALPACA_SECRET: ${{ secrets.ALPACA_SECRET }}
+        run: |
+          set -o pipefail
+          python -u egen_mm/pullbackprov.py $(cat egen_mm/pullback_arg.txt) pullback.csv.gz 2>&1 | grep -v "possibly delisted\|Failed download" | tail -c 60000 | tee logg.txt
+      - name: Spara
+        if: always()
+        run: |
+          git config user.email "action@github.com"
+          git config user.name "GitHub Action"
+          mkdir -p /tmp/u && cp pullback.csv.gz pullback_status.csv logg.txt egen_mm/pullback_arg.txt /tmp/u/ 2>/dev/null || true
+          git checkout -q --orphan ut && git rm -rfq --cached . && git clean -fdxq && cp /tmp/u/* . && git add -A
+          git commit -qm "Pullbackprov $(date -u +'%Y-%m-%d %H:%M')" && git push -f origin ut:prov-pullback-ut
