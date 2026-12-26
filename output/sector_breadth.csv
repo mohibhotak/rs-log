@@ -413,7 +413,7 @@ Date,Sector,N,Above20,Above50,Above200
 2025-10-24,Consumer Cyclical,187,54.0,42.8,
 2025-10-24,Consumer Defensive,73,47.9,31.5,
 2025-10-24,Energy,93,50.5,54.8,
-2025-10-24,Financial Services,195,46.2,35.9,
+2025-10-24,Financial Services,195,46.7,35.9,
 2025-10-24,Healthcare,184,65.8,69.6,
 2025-10-24,Industrials,195,58.5,61.5,
 2025-10-24,Real Estate,73,65.8,52.1,
@@ -1343,13 +1343,13 @@ Date,Sector,N,Above20,Above50,Above200
 2026-02-17,Real Estate,82,69.5,75.6,
 2026-02-17,Technology,284,32.4,37.0,
 2026-02-17,Utilities,49,91.8,93.9,
-2026-02-18,ALLA,1573,55.0,59.9,
+2026-02-18,ALLA,1573,55.1,59.9,
 2026-02-18,Basic Materials,106,61.3,82.1,
 2026-02-18,Communication Services,64,35.9,37.5,
 2026-02-18,Consumer Cyclical,192,63.0,61.5,
 2026-02-18,Consumer Defensive,68,70.6,77.9,
 2026-02-18,Energy,95,82.1,91.6,
-2026-02-18,Financial Services,210,45.7,50.0,
+2026-02-18,Financial Services,210,46.2,50.0,
 2026-02-18,Healthcare,212,49.5,49.5,
 2026-02-18,Industrials,210,59.5,71.0,
 2026-02-18,Real Estate,82,67.1,75.6,
@@ -1655,9 +1655,9 @@ Date,Sector,N,Above20,Above50,Above200
 2026-03-25,Real Estate,87,2.3,10.3,
 2026-03-25,Technology,296,41.9,34.8,
 2026-03-25,Utilities,49,10.2,67.3,
-2026-03-26,ALLA,1623,28.1,25.3,
+2026-03-26,ALLA,1623,28.2,25.3,
 2026-03-26,Basic Materials,110,23.6,20.0,
-2026-03-26,Communication Services,66,25.8,33.3,
+2026-03-26,Communication Services,66,27.3,33.3,
 2026-03-26,Consumer Cyclical,190,26.3,15.3,
 2026-03-26,Consumer Defensive,69,20.3,21.7,
 2026-03-26,Energy,111,83.8,91.9,
@@ -2147,7 +2147,7 @@ Date,Sector,N,Above20,Above50,Above200
 2026-05-22,Real Estate,79,73.4,77.2,76.9
 2026-05-22,Technology,307,70.7,74.9,56.7
 2026-05-22,Utilities,52,73.1,57.7,86.3
-2026-05-26,ALLA,1632,59.1,60.0,59.6
+2026-05-26,ALLA,1632,59.0,60.0,59.6
 2026-05-26,Basic Materials,103,43.7,53.4,77.5
 2026-05-26,Communication Services,63,46.0,57.1,45.9
 2026-05-26,Consumer Cyclical,188,60.1,51.1,40.4
@@ -2156,7 +2156,7 @@ Date,Sector,N,Above20,Above50,Above200
 2026-05-26,Financial Services,209,65.1,72.2,58.3
 2026-05-26,Healthcare,219,56.6,47.0,54.9
 2026-05-26,Industrials,224,56.2,59.8,59.8
-2026-05-26,Real Estate,79,77.2,79.7,75.6
+2026-05-26,Real Estate,79,75.9,79.7,75.6
 2026-05-26,Technology,308,73.4,74.4,56.8
 2026-05-26,Utilities,53,71.7,54.7,84.6
 2026-05-27,ALLA,1635,56.8,59.8,59.8
