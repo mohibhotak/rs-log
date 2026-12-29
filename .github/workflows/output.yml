@@ -13,6 +13,9 @@ on:
     - cron: '11 0 * * 2-6'
     - cron: '41 5 * * 2-6'
   workflow_dispatch:
+    inputs:
+      hoppa:   # 2026-12-29: motorn skickar 1 = hoppa over om listan redan ar klar
+        default: '0'
 
 permissions:
   contents: write
@@ -43,7 +46,7 @@ jobs:
 
       - name: Run relative strength calculation
         env:
-          RS_SKIP_IF_DONE: ${{ github.event_name == 'schedule' && '1' || '0' }}
+          RS_SKIP_IF_DONE: ${{ (github.event_name == 'schedule' || inputs.hoppa == '1') && '1' || '0' }}
         run: python relative-strength.py true
 
       - name: Check outputs exist
