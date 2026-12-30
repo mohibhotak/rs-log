@@ -5,6 +5,10 @@
 #   AvgVol10, AvgVol30, AvgVol50, RevenueGrowth, Perf1M, Perf3M, Perf6M
 #
 # Changelog (senaste forst):
+#   2026-12-30 (MBH 22:07 "Kor!"/Claude): Perf1M/Perf3M/Perf6M raknas som TradingViews Perf.1M/3M/6M: senaste stangning mot OPPNINGEN
+#     pa sista handelsdagen 30/90/180 kalenderdagar tidigare (forut 21/63/126 handelsdagar, stangning mot stangning). Provat mot TV:
+#     samma bas for AVGO, CRML och NTSK. Tre nya kolumner SIST, for ALLA aktier: Perf1D (stangning mot stangning),
+#     Perf1W (7 kalenderdagar, som TV:s Perf.W), ADR20 (snitt av hogsta/lagsta - 1 over 20 dagar, samma formel som motorns calcADR).
 #   2026-12-22 (MBH/Claude): ny kolumn SIST i rs_stocks.csv (och _1/_2): PriceDate = datum for den stangning
 #     som Price och RS bygger pa. SectorFlow-motorn kontrollerar den varje natt.
 #   2026-12-18 (MBH/Claude): tre nya kolumner SIST i rs_stocks.csv (och _1/_2):
@@ -75,7 +79,10 @@ TITLE_PERF1M     = "Perf1M"
 TITLE_PERF3M     = "Perf3M"
 TITLE_PERF6M     = "Perf6M"
 TITLE_PRICEDATE  = "PriceDate"
-PERF_DAYS        = (21, 63, 126)   # handelsdagar for 1M / 3M / 6M
+TITLE_PERF1D     = "Perf1D"
+TITLE_PERF1W     = "Perf1W"
+TITLE_ADR20      = "ADR20"
+PERF_CAL         = (7, 30, 90, 180)   # kalenderdagar for 1W / 1M / 3M / 6M, som TradingView
 
 if not os.path.exists('output'):
     os.makedirs('output')
@@ -133,6 +140,26 @@ def perf_pct(closes, n):
         if not old or old <= 0 or last is None:
             return None
         return round((last / old - 1) * 100, 2)
+    except Exception:
+        return None
+
+def perf_cal(candles, days):
+    """% change like TradingView's Perf.*: last close vs the open of the last bar on or before (last date - days). None if too short."""
+    try:
+        cut, last = candles[-1]["datetime"] // 86400 - days, candles[-1]["close"]
+        for c in reversed(candles):
+            if c["datetime"] // 86400 <= cut:
+                base = c.get("open") or c["close"]
+                return round((last / base - 1) * 100, 2) if base and base > 0 and last else None
+        return None
+    except Exception:
+        return None
+
+def adr_pct(candles, n=20):
+    """Average daily range %: mean(high / low) - 1 over the last n bars."""
+    try:
+        q = [c["high"] / c["low"] for c in candles[-n:] if c.get("high") and c.get("low")]
+        return round((sum(q) / len(q) - 1) * 100, 2) if len(q) == n else None
     except Exception:
         return None
 
@@ -230,7 +257,7 @@ def rankings():
                     short  = safe_info(ticker, "shortPercentOfFloat")
                     wk52h  = safe_info(ticker, "fiftyTwoWeekHigh")  # kept for pct calc only
                     pct52h = pct_from_52wk_high(price, wk52h)
-                    p1m, p3m, p6m = (perf_pct(closes, n) for n in PERF_DAYS)
+                    p1w, p1m, p3m, p6m = (perf_cal(candles, n) for n in PERF_CAL)
 
                     ranks.append(len(ranks) + 1)
                     rows.append((
@@ -243,7 +270,8 @@ def rankings():
                         pct52h,
                         av10, av30, av50, rev_growth,
                         p1m, p3m, p6m,
-                        datetime.datetime.fromtimestamp(candles[-1]["datetime"], datetime.timezone.utc).strftime("%Y-%m-%d")
+                        datetime.datetime.fromtimestamp(candles[-1]["datetime"], datetime.timezone.utc).strftime("%Y-%m-%d"),
+                        perf_pct(closes, 1), p1w, adr_pct(candles)
                     ))
                     stock_rs[ticker] = rs
 
@@ -273,7 +301,8 @@ def rankings():
         TITLE_PRICE, TITLE_MKTCAP, TITLE_FLOAT, TITLE_SHORT,
         TITLE_PCT_52WH,
         TITLE_AVGVOL10, TITLE_AVGVOL30, TITLE_AVGVOL50, TITLE_REVGROWTH,
-        TITLE_PERF1M, TITLE_PERF3M, TITLE_PERF6M, TITLE_PRICEDATE
+        TITLE_PERF1M, TITLE_PERF3M, TITLE_PERF6M, TITLE_PRICEDATE,
+        TITLE_PERF1D, TITLE_PERF1W, TITLE_ADR20
     ]
     df = pd.DataFrame(rows, columns=cols)
 
