@@ -7,7 +7,7 @@
 # Changelog (senaste forst):
 #   2026-12-30 (MBH 22:07 "Kor!"/Claude): Perf1M/Perf3M/Perf6M raknas som TradingViews Perf.1M/3M/6M: senaste stangning mot OPPNINGEN
 #     pa sista handelsdagen 30/90/180 kalenderdagar tidigare (forut 21/63/126 handelsdagar, stangning mot stangning). Provat mot TV:
-#     samma bas for AVGO, CRML och NTSK. Tre nya kolumner SIST, for ALLA aktier: Perf1D (stangning mot stangning),
+#     samma bas for AVGO, CRML och NTSK. Tre nya kolumner FORE PriceDate (motorns rsRaDag_ kraver PriceDate sist), for ALLA aktier: Perf1D (stangning mot stangning),
 #     Perf1W (7 kalenderdagar, som TV:s Perf.W), ADR20 (snitt av hogsta/lagsta - 1 over 20 dagar, samma formel som motorns calcADR).
 #   2026-12-22 (MBH/Claude): ny kolumn SIST i rs_stocks.csv (och _1/_2): PriceDate = datum for den stangning
 #     som Price och RS bygger pa. SectorFlow-motorn kontrollerar den varje natt.
@@ -270,8 +270,8 @@ def rankings():
                         pct52h,
                         av10, av30, av50, rev_growth,
                         p1m, p3m, p6m,
-                        datetime.datetime.fromtimestamp(candles[-1]["datetime"], datetime.timezone.utc).strftime("%Y-%m-%d"),
-                        perf_pct(closes, 1), p1w, adr_pct(candles)
+                        perf_pct(closes, 1), p1w, adr_pct(candles),
+                        datetime.datetime.fromtimestamp(candles[-1]["datetime"], datetime.timezone.utc).strftime("%Y-%m-%d")
                     ))
                     stock_rs[ticker] = rs
 
@@ -301,8 +301,8 @@ def rankings():
         TITLE_PRICE, TITLE_MKTCAP, TITLE_FLOAT, TITLE_SHORT,
         TITLE_PCT_52WH,
         TITLE_AVGVOL10, TITLE_AVGVOL30, TITLE_AVGVOL50, TITLE_REVGROWTH,
-        TITLE_PERF1M, TITLE_PERF3M, TITLE_PERF6M, TITLE_PRICEDATE,
-        TITLE_PERF1D, TITLE_PERF1W, TITLE_ADR20
+        TITLE_PERF1M, TITLE_PERF3M, TITLE_PERF6M,
+        TITLE_PERF1D, TITLE_PERF1W, TITLE_ADR20, TITLE_PRICEDATE
     ]
     df = pd.DataFrame(rows, columns=cols)
 
