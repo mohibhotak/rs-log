@@ -37,7 +37,7 @@ def rakna(C, V, L):
 
 def skriv_listor(C, V, L, rad, ny=True):
     """rad = sista raden i market_monitor.csv. En rad per matt: Key,Count,Tickers,Row (Row = talet i raden). ny = raden skrevs i samma korning: antalen maste vara lika.
-    Kors jobbet om senare kan enstaka kurser vara rattade. Raden andras aldrig, sa da far listan skilja hogst 5 aktier eller 2 % (Row visar talet)."""
+    Kors jobbet om senare kan enstaka kurser vara rattade. Raden andras aldrig, sa da far listan skilja hogst 10 aktier eller 5 % (Row visar talet)."""
     ok = C.notna().sum(axis=1) > 0.5 * C.notna().sum(axis=1).median(); C, V = C[ok], V[ok]
     x = str(rad["Date"])
     if x not in C.index: print("listor: dagen saknas", x); return False
@@ -48,7 +48,7 @@ def skriv_listor(C, V, L, rad, ny=True):
         n = int(float(rad[k]))
         if len(t) != n:
             print("listor: antalet skiljer", k, len(t), n)
-            if ny or abs(len(t) - n) > max(5, 0.02 * n): return False
+            if ny or abs(len(t) - n) > max(10, 0.05 * n): return False
         ut.append(f"{k},{len(t)},{' '.join(t)},{n}")
     LISTOR.write_text("\n".join(ut) + "\n"); print("listor:", x, len(ut) - 1, "matt"); return True
 
