@@ -7,6 +7,7 @@
 # 2026-12-23 (MBH "Ja!"/Claude): ny fil (samma dag: vantar om dagen fore ar tom hos Yahoo). Korrs som eget steg i output.yml och kan aldrig stoppa RS-jobbet.
 # 2026-12-29 (MBH 12:30 "Ja!"/Claude): ADR (utlandska bolag, ca 260) raknas inte langre. Stockbee har dem inte: med ADR var kvartalstalen 4,5 % for hoga.
 # Alla dagar fran 2026-12-01 raknades om en gang samma dag, sa att serien ar enhetlig.
+# 2026-12-30 (MBH 23:06/Claude): output/mm_listor.csv = aktierna bakom talen for SENASTE raden (samma matt, samma urval), for klick i Grafer.
 import os, sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -18,6 +19,7 @@ from egen_mm.hamta import lista
 from egen_mm.rakna import matt, typ
 
 UT = Path(__file__).resolve().parent.parent / "output" / "market_monitor.csv"
+LISTOR = UT.with_name("mm_listor.csv")
 START = "2026-12-01"
 ALLA, NYSE = {"aktie", "trust", "lp", "spac", "fond"}, {"aktie", "trust", "lp", "spac"}
 KOL = [("Up4", "up4"), ("Dn4", "dn4"), ("UpQ25", "upq"), ("DnQ25", "dnq"), ("UpM25", "upm25"), ("DnM25", "dnm25"), ("UpM50", "upm50"), ("DnM50", "dnm50"), ("Up13_34", "upd34"), ("Dn13_34", "dnd34"), ("Stocks", "n")]
@@ -33,6 +35,19 @@ def rakna(C, V, L):
     u["T2108"] = (1.11 + 0.830 * raw).round(2); u["Above40"] = raw.round(2)   # omraknad till Wordens skala, anpassad 245 dagar 2026: medianfel 0,7, 95 % inom 2,0
     return u
 
+def skriv_listor(C, V, L, rad):
+    """rad = sista raden i market_monitor.csv. En rad per matt: Key,Count,Tickers. Skrivs bara om antalen ar exakt lika med raden."""
+    ok = C.notna().sum(axis=1) > 0.5 * C.notna().sum(axis=1).median(); C, V = C[ok], V[ok]
+    x = str(rad["Date"])
+    if x not in C.index: print("listor: dagen saknas", x); return False
+    m = matt(C, V); a = L.ty.isin(ALLA).reindex(C.columns, fill_value=False).values; ut = [f"Date,{x},"]
+    for k, f in KOL:
+        if k == "Stocks": continue
+        t = m[f].loc[x]; t = sorted(t.index[(t.fillna(False).astype(bool)).values & a])
+        if len(t) != int(float(rad[k])): print("listor: antalet skiljer", k, len(t), rad[k]); return False
+        ut.append(f"{k},{len(t)},{' '.join(t)}")
+    LISTOR.write_text("\n".join(ut) + "\n"); print("listor:", x, len(ut) - 1, "matt"); return True
+
 def klar_dag(nu=None):
     """Senaste dag som far skrivas: i dag forst 16:20 New York."""
     n = nu or datetime.now(ZoneInfo("America/New_York"))
@@ -45,8 +60,12 @@ def main():
     except FileNotFoundError: print("ingen kursfil (RS-jobbet hoppade over) -- inget att gora"); return
     C.index = V.index = d; grans = klar_dag()
     nya = [x for x in d if x > sist and x >= START and x <= grans]
-    if not nya: print("inga nya dagar efter", sist); return
+    if not nya and not len(gammal): return
     L = lista(); L.index = L.Symbol.str.replace(".", "-"); L["ty"] = [typ(s, n) for s, n in zip(L.Symbol, L["Security Name"])]; L["ex"] = L["Listing Exchange"]
+    if not nya:
+        print("inga nya dagar efter", sist)
+        if not LISTOR.exists() or LISTOR.read_text()[:16] != f"Date,{sist}"[:16]: skriv_listor(C, V, L, gammal.iloc[-1])
+        return
     u = rakna(C, V, L); u = u.loc[[x for x in nya if x in u.index]]
     med = u.Stocks.median() if not len(gammal) else pd.to_numeric(gammal.Stocks).tail(10).median()
     # Lucka hos Yahoo dagen fore (tom stangning): da blir "4 % i dag" en tvadagarsrorelse. Vanta, dagen tas nasta natt.
@@ -62,5 +81,6 @@ def main():
     alla = pd.concat([gammal, u], ignore_index=True)
     assert alla.Date.is_monotonic_increasing and alla.Date.is_unique
     tmp = UT.with_suffix(".tmp"); alla.to_csv(tmp, index=False); os.replace(tmp, UT); print(u.to_string())
+    skriv_listor(C, V, L, alla.iloc[-1])
 
 if __name__ == "__main__": main()

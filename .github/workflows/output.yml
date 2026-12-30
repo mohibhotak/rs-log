@@ -71,6 +71,7 @@ jobs:
           git add -f output/above5.csv || true
           git add -f output/above5_nasdaq.csv || true
           git add -f output/market_monitor.csv || true
+          git add -f output/mm_listor.csv || true
           git diff --staged --quiet || git commit -m "RS Ratings update $(date -u +'%Y-%m-%d')"
           git pull --rebase
           git push
