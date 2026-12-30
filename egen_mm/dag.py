@@ -35,17 +35,21 @@ def rakna(C, V, L):
     u["T2108"] = (1.11 + 0.830 * raw).round(2); u["Above40"] = raw.round(2)   # omraknad till Wordens skala, anpassad 245 dagar 2026: medianfel 0,7, 95 % inom 2,0
     return u
 
-def skriv_listor(C, V, L, rad):
-    """rad = sista raden i market_monitor.csv. En rad per matt: Key,Count,Tickers. Skrivs bara om antalen ar exakt lika med raden."""
+def skriv_listor(C, V, L, rad, ny=True):
+    """rad = sista raden i market_monitor.csv. En rad per matt: Key,Count,Tickers,Row (Row = talet i raden). ny = raden skrevs i samma korning: antalen maste vara lika.
+    Kors jobbet om senare kan enstaka kurser vara rattade. Raden andras aldrig, sa da far listan skilja hogst 5 aktier eller 2 % (Row visar talet)."""
     ok = C.notna().sum(axis=1) > 0.5 * C.notna().sum(axis=1).median(); C, V = C[ok], V[ok]
     x = str(rad["Date"])
     if x not in C.index: print("listor: dagen saknas", x); return False
-    m = matt(C, V); a = L.ty.isin(ALLA).reindex(C.columns, fill_value=False).values; ut = [f"Date,{x},"]
+    m = matt(C, V); a = L.ty.isin(ALLA).reindex(C.columns, fill_value=False).values; ut = [f"Date,{x},,"]
     for k, f in KOL:
         if k == "Stocks": continue
         t = m[f].loc[x]; t = sorted(t.index[(t.fillna(False).astype(bool)).values & a])
-        if len(t) != int(float(rad[k])): print("listor: antalet skiljer", k, len(t), rad[k]); return False
-        ut.append(f"{k},{len(t)},{' '.join(t)}")
+        n = int(float(rad[k]))
+        if len(t) != n:
+            print("listor: antalet skiljer", k, len(t), n)
+            if ny or abs(len(t) - n) > max(5, 0.02 * n): return False
+        ut.append(f"{k},{len(t)},{' '.join(t)},{n}")
     LISTOR.write_text("\n".join(ut) + "\n"); print("listor:", x, len(ut) - 1, "matt"); return True
 
 def klar_dag(nu=None):
@@ -64,7 +68,7 @@ def main():
     L = lista(); L.index = L.Symbol.str.replace(".", "-"); L["ty"] = [typ(s, n) for s, n in zip(L.Symbol, L["Security Name"])]; L["ex"] = L["Listing Exchange"]
     if not nya:
         print("inga nya dagar efter", sist)
-        if not LISTOR.exists() or LISTOR.read_text()[:16] != f"Date,{sist}"[:16]: skriv_listor(C, V, L, gammal.iloc[-1])
+        if not LISTOR.exists() or LISTOR.read_text()[:16] != f"Date,{sist}"[:16]: skriv_listor(C, V, L, gammal.iloc[-1], ny=False)
         return
     u = rakna(C, V, L); u = u.loc[[x for x in nya if x in u.index]]
     med = u.Stocks.median() if not len(gammal) else pd.to_numeric(gammal.Stocks).tail(10).median()
