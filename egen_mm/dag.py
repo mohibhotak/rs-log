@@ -7,6 +7,7 @@
 # 2026-12-23 (MBH "Ja!"/Claude): ny fil (samma dag: vantar om dagen fore ar tom hos Yahoo). Korrs som eget steg i output.yml och kan aldrig stoppa RS-jobbet.
 # 2026-12-29 (MBH 12:30 "Ja!"/Claude): ADR (utlandska bolag, ca 260) raknas inte langre. Stockbee har dem inte: med ADR var kvartalstalen 4,5 % for hoga.
 # Alla dagar fran 2026-12-01 raknades om en gang samma dag, sa att serien ar enhetlig.
+# 2027-01-01 (MBH 12:58 "Inkludera dem igen ... De ska inkluderas i statistik"/Claude): ADR raknas igen (ARM, FUTU m.fl., 259 st). Alla dagar fran 2026-12-01 omraknade en gang.
 # 2026-12-30 (MBH 23:06/Claude): output/mm_listor.csv = aktierna bakom talen for SENASTE raden (samma matt, samma urval), for klick i Grafer.
 import os, sys
 from datetime import datetime, timedelta
@@ -21,7 +22,7 @@ from egen_mm.rakna import matt, typ
 UT = Path(__file__).resolve().parent.parent / "output" / "market_monitor.csv"
 LISTOR = UT.with_name("mm_listor.csv")
 START = "2026-12-01"
-ALLA, NYSE = {"aktie", "trust", "lp", "spac", "fond"}, {"aktie", "trust", "lp", "spac"}
+ALLA, NYSE = {"aktie", "adr", "trust", "lp", "spac", "fond"}, {"aktie", "adr", "trust", "lp"}
 KOL = [("Up4", "up4"), ("Dn4", "dn4"), ("UpQ25", "upq"), ("DnQ25", "dnq"), ("UpM25", "upm25"), ("DnM25", "dnm25"), ("UpM50", "upm50"), ("DnM50", "dnm50"), ("Up13_34", "upd34"), ("Dn13_34", "dnd34"), ("Stocks", "n")]
 
 def rakna(C, V, L):
@@ -32,7 +33,7 @@ def rakna(C, V, L):
     for n in (5, 10): u[f"R{n}"] = (u.Up4.rolling(n).sum() / u.Dn4.rolling(n).sum()).round(2)
     b = (L.ty.isin(NYSE) & (L.ex == "N")).reindex(C.columns, fill_value=False).values
     raw = 100 * m["over40"].loc[:, b].sum(axis=1) / m["n40"].loc[:, b].sum(axis=1)
-    u["T2108"] = (1.11 + 0.830 * raw).round(2); u["Above40"] = raw.round(2)   # omraknad till Wordens skala, anpassad 245 dagar 2026: medianfel 0,7, 95 % inom 2,0
+    u["T2108"] = (-0.25 + 0.855 * raw).round(2); u["Above40"] = raw.round(2)   # omraknad till Wordens skala, prov 2026: medianfel 0,7, storsta 3,1
     return u
 
 def skriv_listor(C, V, L, rad, ny=True):

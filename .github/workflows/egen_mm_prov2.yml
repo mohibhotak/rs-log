@@ -1,0 +1,30 @@
+name: Prov MM med ADR igen
+on:
+  push:
+    branches: [prov-mm2]
+permissions:
+  contents: write
+jobs:
+  prov:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      - run: pip install -r requirements.txt
+      - run: python rs_data.py
+      - run: |
+          mkdir /tmp/ut
+          python egen_mm/fran_rs.py ra.npz
+          python -c "from egen_mm.hamta import lista; lista().to_csv('lista.csv', index=False)"
+          cp lista.csv output/market_monitor.csv /tmp/ut/ && mv /tmp/ut/market_monitor.csv /tmp/ut/fore.csv
+          rm -f output/market_monitor.csv output/mm_listor.csv; python egen_mm/dag.py; cp output/market_monitor.csv /tmp/ut/ny.csv; cp output/mm_listor.csv /tmp/ut/listor.csv
+          sed -i 's/    if " unit" in n/    if "american depositary" in n and "prefer" not in n: return "adr"\n    if " unit" in n/' egen_mm/rakna.py
+          rm -f output/market_monitor.csv output/mm_listor.csv; python egen_mm/dag.py; cp output/market_monitor.csv /tmp/ut/alla.csv; cp output/mm_listor.csv /tmp/ut/listor_alla.csv
+      - run: |
+          git config user.email "action@github.com"; git config user.name "GitHub Action"
+          git checkout --orphan ut && git rm -rfq --cached . && git clean -fdxq && cp /tmp/ut/* . && git add *.csv
+          git commit -qm "Prov MM med ADR igen" && git push -f origin HEAD:prov-mm2-ut
