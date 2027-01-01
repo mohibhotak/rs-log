@@ -7,7 +7,7 @@
 # 2026-12-23 (MBH "Ja!"/Claude): ny fil (samma dag: vantar om dagen fore ar tom hos Yahoo). Korrs som eget steg i output.yml och kan aldrig stoppa RS-jobbet.
 # 2026-12-29 (MBH 12:30 "Ja!"/Claude): ADR (utlandska bolag, ca 260) raknas inte langre. Stockbee har dem inte: med ADR var kvartalstalen 4,5 % for hoga.
 # Alla dagar fran 2026-12-01 raknades om en gang samma dag, sa att serien ar enhetlig.
-# 2027-01-01 (MBH 12:58 "Inkludera dem igen ... De ska inkluderas i statistik"/Claude): ADR raknas igen (ARM, FUTU m.fl., 259 st). Alla dagar fran 2026-12-01 omraknade en gang.
+# 2027-01-01 (MBH 12:58 "Inkludera dem igen ... De ska inkluderas i statistik"/Claude): ADR raknas igen (ARM, FUTU m.fl., 259 st). 14:06 "kor!": aven 54 som typ() tog for pref/unit (BIDU, NIO, SE m.fl.). Alla dagar fran 2026-12-01 omraknade en gang.
 # 2026-12-30 (MBH 23:06/Claude): output/mm_listor.csv = aktierna bakom talen for SENASTE raden (samma matt, samma urval), for klick i Grafer.
 import os, sys
 from datetime import datetime, timedelta

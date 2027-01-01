@@ -9,6 +9,7 @@ def typ(s, n):
     n = " " + n.lower() + " "
     if "warrant" in n: return "warrant"
     if " right" in n and "rights" in n or n.rstrip().endswith("right"): return "ratt"
+    if "american depositary" in n and "prefer" not in n: return "adr"   # 2027-01-01 (MBH 14:06 "kor!"/Claude): fore unit/pref, annars missades 54 ADR (BIDU, NIO, SE ...)
     if " unit" in n and "partner" not in n and "beneficial" not in n: return "unit"
     if "preferred" in n or "preference" in n or "% series" in n or "depositary shares, each" in n or "1/1000" in n: return "pref"
     if " notes" in n or "debenture" in n or "% senior" in n or "subordinated" in n or " due 20" in n: return "obligation"
